@@ -97,11 +97,6 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    send(res, 500, { error: 'Blob store belum tersambung (BLOB_READ_WRITE_TOKEN kosong).' });
-    return;
-  }
-
   const body = await readJson(req);
   const url = blobUrlOrNull(body.url) || blobUrlOrNull(body.downloadUrl && String(body.downloadUrl).split('?')[0]);
   if (!url) {
@@ -110,7 +105,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    await del(url, { token: process.env.BLOB_READ_WRITE_TOKEN });
+    await del(url);
     send(res, 200, { ok: true, deleted: url });
   } catch (err) {
     send(res, 500, {

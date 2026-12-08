@@ -52,16 +52,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    send(res, 500, {
-      error: 'Blob store belum tersambung. Tambahkan env BLOB_READ_WRITE_TOKEN dulu ya.',
-      files: [],
-    });
-    return;
-  }
-
   try {
-    const result = await list({ limit: MAX_LIST, token: process.env.BLOB_READ_WRITE_TOKEN });
+    const result = await list({ limit: MAX_LIST });
     const blobs = (result && result.blobs) || [];
     const files = blobs
       .map(toPublic)

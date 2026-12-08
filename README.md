@@ -32,9 +32,12 @@ Serverless Functions di folder `api/`, dan file-nya disimpen di **Vercel Blob** 
 2. Klik **Create Database** → pilih **Blob**.
 3. Kasih nama bebas (misal `doodledrive-blob`), pilih region terdekat (misal Singapore), lalu **Create**.
 4. Setelah jadi, klik **Connect Project** dan pilih project DOODLEDRIVE kamu.
-   Vercel otomatis menyuntik env `BLOB_READ_WRITE_TOKEN` ke project — kamu tidak perlu copy-paste manual.
+   Vercel otomatis menyuntik `BLOB_STORE_ID` ke project. Di Vercel, SDK `@vercel/blob`
+   memakai kredensial default lewat OIDC (`VERCEL_OIDC_TOKEN`), jadi `BLOB_READ_WRITE_TOKEN`
+   tidak wajib ada.
 5. Kalau mau tes di lokal: buka tab Blob store itu → **Quickstart / .env.local** → copy baris
-   `BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...` ke file `.env.local` di komputer kamu.
+   `BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...` ke file `.env.local` di komputer kamu
+   (di lokal tidak ada OIDC, jadi token ini memang dipakai).
 
 > Store yang dibuat lewat dashboard Vercel sudah **publik** untuk dibaca, jadi `access: 'public'`
 > di `api/upload.js` langsung jalan tanpa setelan tambahan.
@@ -51,7 +54,7 @@ file JavaScript atau di HTML.
 | `ADMIN_USER` | tidak (default `Ryu`) | Nama admin yang boleh login. |
 | `ADMIN_PASSWORD` | **wajib** | Password admin. Kalau kosong, login otomatis gagal (500). |
 | `SESSION_SECRET` | disarankan | Kunci tanda tangan cookie sesi. Kalau kosong, dipakai `ADMIN_PASSWORD`. |
-| `BLOB_READ_WRITE_TOKEN` | **wajib** | Token Vercel Blob; otomatis ada setelah Blob store dihubungkan ke project. |
+| `BLOB_READ_WRITE_TOKEN` | tidak (opsional) | Token Vercel Blob. Hanya perlu kalau kamu mau memaksa token manual, mis. saat tes lokal; di Vercel kredensial default (OIDC via `BLOB_STORE_ID`) sudah cukup. |
 
 > ⚠️ **WAJIB GANTI PASSWORD SEBELUM DEPLOY.**
 > Jangan pernah pakai password contoh, jangan taruh password asli di file yang di-commit,
@@ -66,7 +69,7 @@ Contoh `.env.local` untuk tes di komputer:
 ADMIN_USER=Ryu
 ADMIN_PASSWORD=password-baru-yang-panjang
 SESSION_SECRET=hasil-dari-openssl-rand-hex-32
-BLOB_READ_WRITE_TOKEN=vercel_blob_rw_xxxxxxxx
+BLOB_READ_WRITE_TOKEN=vercel_blob_rw_xxxxxxxx   # opsional, cuma perlu untuk tes lokal
 ```
 
 ---
@@ -92,7 +95,7 @@ Cara paling gampang (tanpa config tambahan):
 3. Framework preset: **Other**. Build command: kosong. Output directory: kosong.
 4. Sebelum klik Deploy, buka **Environment Variables** dan isi `ADMIN_USER`,
    `ADMIN_PASSWORD`, `SESSION_SECRET` (tiga-tiganya untuk Production, Preview, Development).
-5. Pastikan Blob store sudah dihubungkan (langkah 2) supaya `BLOB_READ_WRITE_TOKEN` ikut terisi.
+5. Pastikan Blob store sudah dihubungkan ke project (langkah 2) supaya `BLOB_STORE_ID` ikut terisi.
 6. Klik **Deploy**. Selesai — situsnya langsung jalan tanpa build step.
 
 Dari terminal juga bisa:
@@ -189,7 +192,7 @@ upload** `@vercel/blob` yang mengirim file langsung dari browser ke Blob:
 
 | Gejala | Penyebab paling sering |
 | --- | --- |
-| "Blob store belum tersambung" | `BLOB_READ_WRITE_TOKEN` belum ada di project; hubungkan Blob store. |
+| Error dari `@vercel/blob` ("store not found", "forbidden", dsb.) | Blob store belum dihubungkan ke project ini; hubungkan lewat tab Storage → **Connect Project**, lalu redeploy. |
 | "Server belum diatur: env ADMIN_PASSWORD kosong" | `ADMIN_PASSWORD` belum diisi di Environment Variables. |
 | Daftar file kosong padahal sudah upload | Lihat Network tab: `/api/files` balas error? Cek isi pesan error-nya. |
 | Upload kena 413 | Filenya lebih dari ~4.4 MB. Perkecil, atau pindah ke client upload (bagian 7). |

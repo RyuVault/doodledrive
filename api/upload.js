@@ -187,11 +187,6 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    send(res, 500, { error: 'Blob store belum tersambung (BLOB_READ_WRITE_TOKEN kosong).' });
-    return;
-  }
-
   let body;
   try {
     body = await readBody(req, MAX_BODY_BYTES);
@@ -226,7 +221,6 @@ export default async function handler(req, res) {
       access: 'public',
       addRandomSuffix: false,
       contentType: picked.contentType || 'application/octet-stream',
-      token: process.env.BLOB_READ_WRITE_TOKEN,
     });
     send(res, 200, {
       ok: true,

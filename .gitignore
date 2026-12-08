@@ -1,0 +1,14 @@
+# dependency
+node_modules/
+
+# rahasia / env
+.env
+.env.local
+.env.*.local
+
+# vercel
+.vercel
+
+# log & sampah OS
+*.log
+.DS_Store

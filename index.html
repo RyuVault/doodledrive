@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOODLEDRIVE — lemari gambar krayon</title>
+<meta name="description" content="DOODLEDRIVE adalah lemari file bergaya gambar anak SD: semua orang bisa lihat dan download, hanya admin Ryu yang bisa upload dan hapus. File disimpan di Vercel Blob, maksimal 4.5 MB per file.">
+<meta name="theme-color" content="#FFF8E7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Gochi+Hand&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================
+   DOODLEDRIVE — catatan krayon
+   semua warna, border, dan bayangan sengaja dibuat "miring"
+   karena anak SD tidak pernah bikin garis yang rapi.
+   ========================================================== */
+:root{
+  --crayon-red:#E63946;
+  --crayon-blue:#1D3557;
+  --crayon-yellow:#FFB703;
+  --crayon-green:#2A9D8F;
+  --crayon-purple:#7209B7;
+  --paper:#FFF8E7;
+  --ink:#1A1A1A;
+  --font-hand:'Patrick Hand','Comic Sans MS',cursive;
+  --font-title:'Gochi Hand','Patrick Hand','Comic Sans MS',cursive;
+  --font-body:'Comic Neue','Comic Sans MS',cursive;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+
+html{
+  -webkit-text-size-adjust:100%;
+  scrollbar-width:thin;
+  scrollbar-color:#FFB703 #FFF1C9;
+  cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M16 2 L23 12 L9 12 Z' fill='%23E63946' stroke='%231A1A1A' stroke-width='2' stroke-linejoin='round'/><rect x='9' y='12' width='14' height='18' rx='2' fill='%23FFB703' stroke='%231A1A1A' stroke-width='2'/><rect x='9' y='19' width='14' height='4' fill='%232A9D8F' stroke='%231A1A1A' stroke-width='1'/></svg>") 16 2, auto;
+}
+
+/* scrollbar krayon kuning */
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:#FFF1C9;border:2px solid var(--ink);border-radius:12px}
+::-webkit-scrollbar-thumb{background:var(--crayon-yellow);border:2px solid var(--ink);border-radius:12px}
+::-webkit-scrollbar-thumb:hover{background:#FFC93C}
+
+body{
+  margin:0;
+  min-height:100vh;
+  padding:0 0 46px;
+  font-family:var(--font-body);
+  font-size:1rem;
+  line-height:1.55;
+  color:var(--ink);
+  background-color:var(--paper);
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.24'/></svg>"),
+    radial-gradient(circle at 18% 26%, rgba(255,183,3,.22) 0 2px, transparent 3px),
+    radial-gradient(circle at 72% 81%, rgba(42,157,143,.18) 0 2px, transparent 3px),
+    radial-gradient(circle at 46% 58%, rgba(114,9,183,.12) 0 2px, transparent 3px);
+  background-size:180px 180px, 96px 96px, 132px 132px, 158px 158px;
+}
+
+.paper-grain{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  opacity:.5;
+  background-image:repeating-linear-gradient(115deg, rgba(26,26,26,.035) 0 2px, transparent 2px 9px);
+}
+
+h1,h2,h3,h4{font-family:var(--font-title);margin:0;font-weight:400}
+p{margin:0}
+a{color:var(--crayon-blue)}
+button,input,label{font-family:inherit}
+:focus-visible{outline:3px dashed var(--crayon-purple);outline-offset:2px}
+
+.hidden{display:none !important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- bentuk border tidak simetris ---------- */
+.wob-1{border-radius:255px 15px 225px 15px / 15px 225px 15px 255px}
+.wob-2{border-radius:15px 225px 15px 255px / 255px 15px 225px 15px}
+.wob-3{border-radius:125px 10px 20px 185px / 25px 205px 205px 25px}
+.wob-4{border-radius:20px 205px 30px 145px / 145px 25px 205px 30px}
+
+/* ---------- tombol stiker ---------- */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.4rem;
+  min-height:48px;
+  padding:.5rem 1.1rem;
+  font-family:var(--font-hand);
+  font-size:1.05rem;
+  color:var(--ink);
+  text-decoration:none;
+  background:var(--crayon-yellow);
+  border:3px solid var(--ink);
+  border-radius:255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow:4px 4px 0 var(--ink);
+  cursor:inherit;
+  transition:transform .09s ease, box-shadow .09s ease, background-color .15s ease;
+}
+.btn:hover{box-shadow:2px 2px 0 var(--ink);transform:translate(2px,2px) rotate(-1deg)}
+.btn:active{box-shadow:0 0 0 var(--ink);transform:translate(4px,4px)}
+.btn[disabled],.btn.is-busy{opacity:.55;box-shadow:2px 2px 0 var(--ink);transform:none}
+.btn-red{background:var(--crayon-red);color:#FFF8E7}
+.btn-blue{background:var(--crayon-blue);color:#FFF8E7}
+.btn-yellow{background:var(--crayon-yellow)}
+.btn-green{background:var(--crayon-green);color:#FFF8E7}
+.btn-purple{background:var(--crayon-purple);color:#FFF8E7}
+.btn-small{min-height:44px;font-size:.95rem;padding:.35rem .8rem;box-shadow:3px 3px 0 var(--ink)}
+.btn-block{width:100%}
+
+/* ---------- header ---------- */
+.topbar{
+  position:relative;
+  z-index:1;
+  max-width:800px;
+  margin:0 auto;
+  padding:26px 16px 6px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  align-items:flex-end;
+  justify-content:space-between;
+}
+.brand{position:relative;flex:1 1 240px}
+.scribble{display:block;width:min(320px,72vw);height:18px;margin:0 0 -4px 4px;overflow:visible}
+.scribble path{fill:none;stroke:var(--crayon-blue);stroke-width:3;stroke-linecap:round;opacity:.75}
+.logo{
+  font-size:clamp(2.3rem,9vw,3.5rem);
+  line-height:1;
+  color:var(--crayon-red);
+  transform:rotate(-3deg);
+  transform-origin:left center;
+  letter-spacing:1px;
+  text-shadow:4px 4px 0 rgba(255,183,3,.85), 2px 2px 0 var(--ink);
+}
+.tagline{
+  margin:.35rem 0 0 .3rem;
+  font-family:var(--font-hand);
+  font-size:1rem;
+  color:var(--crayon-blue);
+  transform:rotate(-1deg);
+}
+.top-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:6px}
+.session-chip{
+  font-family:var(--font-hand);
+  font-size:.9rem;
+  padding:.2rem .6rem;
+  background:#FFFDF2;
+  border:2px solid var(--ink);
+  border-radius:120px 12px 120px 12px / 12px 120px 12px 120px;
+  transform:rotate(1deg);
+}
+
+/* ---------- papan utama ---------- */
+main{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:16px}
+.board-head{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:6px;
+}
+.board-head h2{font-size:1.45rem;transform:rotate(-1deg)}
+.counter{
+  font-family:var(--font-hand);
+  font-size:.95rem;
+  background:var(--crayon-green);
+  color:#FFF8E7;
+  border:3px solid var(--ink);
+  border-radius:200px 14px 200px 14px / 14px 200px 14px 200px;
+  padding:.15rem .7rem;
+  box-shadow:3px 3px 0 var(--ink);
+}
+
+/* ---------- kartu file (potongan kertas + selotip) ---------- */
+.grid{display:grid;grid-template-columns:1fr;gap:30px;margin-top:26px}
+.card{
+  position:relative;
+  padding:22px 16px 16px;
+  background:#FFFDF2;
+  border:3px solid var(--ink);
+  box-shadow:5px 5px 0 rgba(26,26,26,.9);
+  transform:rotate(-.6deg);
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.card:nth-child(2n){background:#FFF6E0;transform:rotate(.8deg)}
+.card:nth-child(3n){background:#F4FBF7;transform:rotate(-1deg)}
+.card:nth-child(5n){background:#FCF2FB;transform:rotate(1.1deg)}
+.card:nth-child(7n){background:#FFFDEB;transform:rotate(-.4deg)}
+.card:hover{transform:rotate(1deg) translateY(-3px);box-shadow:7px 8px 0 rgba(26,26,26,.85)}
+.tape{
+  position:absolute;
+  top:-16px;
+  left:50%;
+  width:104px;
+  height:28px;
+  transform:translateX(-50%) rotate(-6deg);
+  filter:drop-shadow(1px 2px 0 rgba(26,26,26,.25));
+}
+.card-top{display:flex;align-items:flex-start;gap:.55rem}
+.file-emoji{font-size:1.7rem;line-height:1;flex:0 0 auto;transform:rotate(-4deg)}
+.file-name{
+  font-family:var(--font-hand);
+  font-size:1.15rem;
+  word-break:break-word;
+  overflow-wrap:anywhere;
+}
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;margin:.6rem 0 .2rem}
+.chip{
+  display:inline-block;
+  font-family:var(--font-hand);
+  font-size:.82rem;
+  padding:.1rem .55rem;
+  background:#FFF8E7;
+  border:2px solid var(--ink);
+  border-radius:120px 10px 120px 10px / 10px 120px 10px 120px;
+}
+.chip-uploader{background:var(--crayon-yellow)}
+.chip-date{background:#E8F4FB}
+.chip-size{background:#EAF7F2}
+.card-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:.9rem}
+
+/* ---------- state kosong & loading ---------- */
+.empty{
+  margin-top:26px;
+  padding:26px 18px;
+  text-align:center;
+  background:#FFFDF2;
+  border:3px dashed var(--ink);
+  border-radius:20px 205px 30px 145px / 145px 25px 205px 30px;
+  transform:rotate(-.5deg);
+}
+.empty-doodle{font-size:2.6rem;display:block;transform:rotate(-6deg)}
+.empty-title{font-family:var(--font-title);font-size:1.3rem;margin-top:.3rem;color:var(--crayon-blue)}
+.empty-sub{margin-top:.3rem;font-size:.95rem}
+.loading{display:flex;flex-direction:column;align-items:center;gap:.6rem;padding:30px 0;font-family:var(--font-hand)}
+.doodles{display:flex;gap:10px}
+.doodles span{
+  width:16px;height:16px;
+  border:3px solid var(--ink);
+  border-radius:120px 10px 120px 10px / 10px 120px 10px 120px;
+  animation:doodle-bounce .9s infinite ease-in-out;
+}
+.doodles span:nth-child(1){background:var(--crayon-red)}
+.doodles span:nth-child(2){background:var(--crayon-yellow);animation-delay:.15s}
+.doodles span:nth-child(3){background:var(--crayon-green);animation-delay:.3s}
+@keyframes doodle-bounce{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(4deg)}}
+
+/* ---------- modal ---------- */
+.modal{
+  position:fixed;
+  inset:0;
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+  overflow-y:auto;
+  background:rgba(26,26,26,.45);
+  animation:fade-in .15s ease;
+}
+.modal-card{
+  position:relative;
+  width:100%;
+  max-width:430px;
+  padding:24px 18px 20px;
+  background:var(--paper);
+  border:3px solid var(--ink);
+  box-shadow:8px 8px 0 rgba(26,26,26,.4);
+  transform:rotate(-.6deg);
+}
+.modal-card h3{font-size:1.5rem;color:var(--crayon-red);transform:rotate(-1deg)}
+.modal-sub{font-size:.92rem;margin-top:.2rem;color:var(--crayon-blue)}
+.modal-x{
+  position:absolute;
+  top:8px;
+  right:8px;
+  width:44px;
+  height:44px;
+  min-height:44px;
+  padding:0;
+  font-size:1.05rem;
+  border:3px solid var(--ink);
+  background:var(--crayon-yellow);
+  border-radius:200px 12px 200px 12px / 12px 200px 12px 200px;
+  box-shadow:3px 3px 0 var(--ink);
+  cursor:inherit;
+}
+.modal-x:hover{box-shadow:1px 1px 0 var(--ink);transform:translate(2px,2px) rotate(6deg)}
+.modal-card form{margin-top:1rem;display:flex;flex-direction:column;gap:12px}
+.field{display:flex;flex-direction:column;gap:.25rem}
+.field-label{font-family:var(--font-hand);font-size:1rem}
+input[type=text],input[type=password]{
+  width:100%;
+  min-height:48px;
+  padding:.55rem .7rem;
+  font-size:1rem;
+  color:var(--ink);
+  background:#FFFDF5;
+  border:3px solid var(--ink);
+  border-radius:145px 12px 145px 12px / 12px 145px 12px 145px;
+}
+input[type=text]::placeholder,input[type=password]::placeholder{color:rgba(26,26,26,.4)}
+.form-error{min-height:1.3em;font-size:.9rem;color:var(--crayon-red)}
+.form-note{font-size:.82rem;color:rgba(26,26,26,.7)}
+
+/* ---------- pilih & kirim file ---------- */
+.drop-zone{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:.35rem;
+  min-height:132px;
+  padding:18px;
+  text-align:center;
+  background:#FFFDF2;
+  border:3px dashed var(--ink);
+  border-radius:20px 205px 30px 145px / 145px 25px 205px 30px;
+  transition:transform .1s ease, background-color .1s ease;
+}
+.drop-zone.dragging{background:#FFF0C2;transform:rotate(-1deg) scale(1.01)}
+.drop-zone-emoji{font-size:2rem}
+.picked{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  padding:.5rem .6rem;
+  background:#EAF7F2;
+  border:3px solid var(--ink);
+  border-radius:145px 12px 145px 12px / 12px 145px 12px 145px;
+  font-size:.9rem;
+}
+.progress{
+  height:28px;
+  background:#FFF1C9;
+  border:3px solid var(--ink);
+  border-radius:145px 12px 145px 12px / 12px 145px 12px 145px;
+  overflow:hidden;
+}
+.progress-bar{
+  height:100%;
+  width:2%;
+  background:var(--crayon-green);
+  color:#FFF8E7;
+  font-size:.78rem;
+  font-family:var(--font-hand);
+  text-align:center;
+  line-height:22px;
+  transition:width .18s ease;
+}
+
+/* ---------- toast ---------- */
+.toast-wrap{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:14px;
+  z-index:80;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  padding:0 12px;
+  pointer-events:none;
+}
+.toast{
+  display:flex;
+  align-items:center;
+  gap:.5rem;
+  max-width:min(92vw,460px);
+  padding:.5rem .9rem;
+  background:var(--paper);
+  border:3px solid var(--ink);
+  border-radius:20px 205px 30px 145px / 145px 25px 205px 30px;
+  box-shadow:4px 4px 0 var(--ink);
+  font-family:var(--font-hand);
+  font-size:.98rem;
+  transform:rotate(-.8deg);
+  animation:toast-pop .3s ease, wobble-soft 1.6s ease-in-out .3s infinite;
+}
+.toast-err{background:#FFE3E5}
+.toast-out{opacity:0;transition:opacity .35s ease}
+.toast-emoji{font-size:1.2rem}
+
+/* ---------- footer ---------- */
+.footer{
+  max-width:800px;
+  margin:34px auto 0;
+  padding:0 16px;
+  text-align:center;
+  font-family:var(--font-hand);
+  font-size:.92rem;
+  color:rgba(26,26,26,.85);
+  transform:rotate(1deg);
+}
+
+@keyframes wobble-soft{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1.2deg)}}
+@keyframes toast-pop{0%{transform:translateY(14px) rotate(-4deg);opacity:0}100%{transform:translateY(0) rotate(-.8deg);opacity:1}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+
+@media (min-width:720px){
+  .grid{grid-template-columns:1fr 1fr}
+  .logo{font-size:3.6rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+<div class="paper-grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="scribble" viewBox="0 0 300 18" aria-hidden="true">
+      <path d="M4 12 C 52 2, 96 16, 148 8 S 250 3, 296 11"/>
+      <path d="M14 16 C 70 8, 120 17, 190 12"/>
+    </svg>
+    <h1 class="logo">DOODLEDRIVE</h1>
+    <p class="tagline">lemari gambar krayon punya Ryu 🖍️</p>
+  </div>
+  <div class="top-actions">
+    <span id="sessionChip" class="session-chip hidden"></span>
+    <button id="uploadBtn" type="button" class="btn btn-green hidden">➕ Upload</button>
+    <button id="logoutBtn" type="button" class="btn btn-blue hidden">👋 Logout</button>
+    <button id="loginBtn" type="button" class="btn btn-yellow">🔐 Login</button>
+  </div>
+</header>
+
+<main>
+  <section class="board" aria-labelledby="boardTitle">
+    <div class="board-head">
+      <h2 id="boardTitle">📎 File yang nempel di kulkas</h2>
+      <span id="fileCount" class="counter">menghitung…</span>
+    </div>
+    <p class="form-note">Semua orang boleh lihat dan download. Yang bisa upload &amp; hapus cuma Ryu. 🍭</p>
+
+    <div id="loadingState" class="loading">
+      <div class="doodles" aria-hidden="true"><span></span><span></span><span></span></div>
+      <span>lagi ngeraut krayon…</span>
+    </div>
+
+    <div id="fileGrid" class="grid" aria-live="polite"></div>
+
+    <div id="emptyState" class="empty hidden">
+      <span class="empty-doodle" aria-hidden="true">🖍️</span>
+      <p class="empty-title">Belum ada file nempel di kulkas 🧲</p>
+      <p class="empty-sub">Nanti balik lagi ya!</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">dibuat pakai 🖍️ oleh Ryu &amp; teman-teman</footer>
+
+<div id="toastWrap" class="toast-wrap" aria-live="polite" aria-atomic="true"></div>
+
+<!-- modal login -->
+<div id="loginModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="loginTitle" aria-hidden="true">
+  <div class="modal-card wob-2">
+    <button type="button" class="modal-x" data-close="loginModal" aria-label="Tutup">✖</button>
+    <h3 id="loginTitle">🔐 Login admin</h3>
+    <p class="modal-sub">Cuma buat Ryu. Kalau kamu bukan Ryu, tinggal lihat-lihat &amp; download aja 🍭</p>
+    <form id="loginForm" novalidate>
+      <label class="field">
+        <span class="field-label">Nama</span>
+        <input id="loginUser" type="text" name="username" autocomplete="username" placeholder="nama kamu">
+      </label>
+      <label class="field">
+        <span class="field-label">Password</span>
+        <input id="loginPass" type="password" name="password" autocomplete="current-password" placeholder="rahasia…">
+      </label>
+      <p id="loginError" class="form-error" role="alert"></p>
+      <button type="submit" class="btn btn-red btn-block">Masuk 🚪</button>
+      <p class="form-note">Maksimal 5 kali coba per menit, biar tidak dibobol tangan jail. 😅</p>
+    </form>
+  </div>
+</div>
+
+<!-- modal upload -->
+<div id="uploadModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="uploadTitle" aria-hidden="true">
+  <div class="modal-card wob-3">
+    <button type="button" class="modal-x" data-close="uploadModal" aria-label="Tutup">✖</button>
+    <h3 id="uploadTitle">📌 Nempelin file baru</h3>
+    <p class="modal-sub">Maksimal 4.5 MB per file.</p>
+    <form id="uploadForm" novalidate>
+      <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Pilih file atau tarik file ke sini">
+        <span class="drop-zone-emoji" aria-hidden="true">📁</span>
+        <span>klik buat pilih file, atau tarik filenya ke sini</span>
+        <span class="form-note">gambar, pdf, video kecil, zip… bebas</span>
+      </div>
+      <input id="fileInput" class="sr-only" type="file" name="file" aria-label="File yang mau diupload">
+      <div id="picked" class="picked hidden">
+        <span aria-hidden="true">🧷</span>
+        <span id="pickedName">-</span>
+        <span id="pickedSize" class="form-note">-</span>
+      </div>
+      <div id="progressWrap" class="progress hidden" aria-hidden="true">
+        <div id="progressBar" class="progress-bar">0%</div>
+      </div>
+      <p id="uploadError" class="form-error" role="alert"></p>
+      <button id="uploadSubmit" type="submit" class="btn btn-green btn-block" disabled>Tempel ke kulkas 📌</button>
+    </form>
+  </div>
+</div>
+
+<!-- modal konfirmasi hapus -->
+<div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-hidden="true">
+  <div class="modal-card wob-4">
+    <h3 id="confirmTitle">🗑️ Hapus file?</h3>
+    <p id="confirmText" class="modal-sub">Yakin?</p>
+    <div class="card-actions">
+      <button id="confirmYes" type="button" class="btn btn-red">Ya, hapus 🧽</button>
+      <button id="confirmNo" type="button" class="btn btn-yellow">Batal 🙅</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var MAX_BYTES = 4.5 * 1024 * 1024;
+
+  var els = {
+    grid: document.getElementById('fileGrid'),
+    count: document.getElementById('fileCount'),
+    empty: document.getElementById('emptyState'),
+    emptyTitle: document.querySelector('#emptyState .empty-title'),
+    emptySub: document.querySelector('#emptyState .empty-sub'),
+    loading: document.getElementById('loadingState'),
+    loginBtn: document.getElementById('loginBtn'),
+    logoutBtn: document.getElementById('logoutBtn'),
+    uploadBtn: document.getElementById('uploadBtn'),
+    sessionChip: document.getElementById('sessionChip'),
+    loginModal: document.getElementById('loginModal'),
+    uploadModal: document.getElementById('uploadModal'),
+    confirmModal: document.getElementById('confirmModal'),
+    loginForm: document.getElementById('loginForm'),
+    loginUser: document.getElementById('loginUser'),
+    loginPass: document.getElementById('loginPass'),
+    loginError: document.getElementById('loginError'),
+    loginSubmit: document.querySelector('#loginForm button[type=submit]'),
+    uploadForm: document.getElementById('uploadForm'),
+    fileInput: document.getElementById('fileInput'),
+    dropZone: document.getElementById('dropZone'),
+    picked: document.getElementById('picked'),
+    pickedName: document.getElementById('pickedName'),
+    pickedSize: document.getElementById('pickedSize'),
+    progressWrap: document.getElementById('progressWrap'),
+    progressBar: document.getElementById('progressBar'),
+    uploadSubmit: document.getElementById('uploadSubmit'),
+    uploadError: document.getElementById('uploadError'),
+    confirmText: document.getElementById('confirmText'),
+    confirmYes: document.getElementById('confirmYes'),
+    confirmNo: document.getElementById('confirmNo'),
+    toastWrap: document.getElementById('toastWrap')
+  };
+
+  var state = { loggedIn: false, user: null, files: [] };
+  var pendingFile = null;
+  var confirmHandler = null;
+
+  /* ---------------- util ---------------- */
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function safeUrl(value) {
+    var url = String(value == null ? '' : value);
+    return /^https:\/\//i.test(url) ? esc(url) : '';
+  }
+
+  function formatSize(bytes) {
+    var n = Number(bytes || 0);
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1).replace('.', ',') + ' KB';
+    return (n / (1024 * 1024)).toFixed(2).replace('.', ',') + ' MB';
+  }
+
+  function formatDate(value) {
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return 'tanggal kurang jelas';
+    try {
+      return date.toLocaleString('id-ID', {
+        day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    } catch (err) {
+      return date.toISOString().slice(0, 16).replace('T', ' ');
+    }
+  }
+
+  function iconFor(name) {
+    var ext = String(name || '').toLowerCase().split('.').pop();
+    var map = {
+      png: '🖼️', jpg: '🖼️', jpeg: '🖼️', gif: '🖼️', webp: '🖼️', avif: '🖼️', bmp: '🖼️', svg: '🎨',
+      pdf: '📄', txt: '📝', md: '📝', rtf: '📝', doc: '📝', docx: '📝',
+      xls: '📊', xlsx: '📊', csv: '📊', ppt: '📽️', pptx: '📽️',
+      mp4: '🎬', mov: '🎬', webm: '🎬', mkv: '🎬', avi: '🎬',
+      mp3: '🎵', wav: '🎵', ogg: '🎵', m4a: '🎵',
+      zip: '📦', rar: '📦', tar: '📦', gz: '📦', '7z': '📦',
+      js: '💻', ts: '💻', py: '💻', html: '💻', css: '💻', json: '💻'
+    };
+    return map[ext] || '📁';
+  }
+
+  function request(url, options) {
+    var config = options || {};
+    config.credentials = 'same-origin';
+    return fetch(url, config).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok) {
+          var message = (data && (data.error || data.message)) || ('Gagal (' + response.status + ')');
+          var err = new Error(message);
+          err.status = response.status;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+
+  /* ---------------- modal & toast ---------------- */
+
+  function openModal(el) {
+    el.classList.remove('hidden');
+    el.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    var focusable = el.querySelector('input:not([type=file]), button');
+    if (focusable && focusable !== el.querySelector('.modal-x')) {
+      window.setTimeout(function () { focusable.focus(); }, 40);
+    }
+  }
+
+  function closeModal(el) {
+    el.classList.add('hidden');
+    el.setAttribute('aria-hidden', 'true');
+    if (!document.querySelector('.modal:not(.hidden)')) document.body.style.overflow = '';
+  }
+
+  function toast(message, kind) {
+    var box = document.createElement('div');
+    box.className = 'toast ' + (kind === 'err' ? 'toast-err' : 'toast-ok');
+    var emoji = document.createElement('span');
+    emoji.className = 'toast-emoji';
+    emoji.setAttribute('aria-hidden', 'true');
+    emoji.textContent = kind === 'err' ? '😵' : '🎉';
+    var text = document.createElement('span');
+    text.className = 'toast-text';
+    text.textContent = message;
+    box.appendChild(emoji);
+    box.appendChild(text);
+    els.toastWrap.appendChild(box);
+    window.setTimeout(function () {
+      box.classList.add('toast-out');
+      window.setTimeout(function () { box.remove(); }, 380);
+    }, 3400);
+  }
+
+  /* ---------------- render ---------------- */
+
+  function showEmpty(title, sub) {
+    els.emptyTitle.textContent = title;
+    els.emptySub.textContent = sub;
+    els.empty.classList.remove('hidden');
+  }
+
+  function buildCard(file, index) {
+    var card = document.createElement('article');
+    card.className = 'card wob-' + ((index % 4) + 1);
+
+    var url = safeUrl(file.url);
+    var download = safeUrl(file.downloadUrl || file.url);
+    var uploader = file.uploader ? String(file.uploader) : '';
+    var name = String(file.filename || 'file-tanpa-nama');
+
+    card.innerHTML =
+      '<svg class="tape" viewBox="0 0 120 30" aria-hidden="true">' +
+        '<rect x="6" y="8" width="108" height="17" rx="4" fill="#FFB703" fill-opacity="0.6" stroke="#1A1A1A" stroke-opacity="0.25"/>' +
+        '<path d="M12 8 l4 -6 l4 6 Z" fill="#FFB703" fill-opacity="0.6"/>' +
+        '<path d="M100 25 l4 6 l4 -6 Z" fill="#FFB703" fill-opacity="0.6"/>' +
+      '</svg>' +
+      '<div class="card-top">' +
+        '<span class="file-emoji" aria-hidden="true">' + iconFor(name) + '</span>' +
+        '<span class="file-name" title="' + esc(name) + '">' + esc(name) + '</span>' +
+      '</div>' +
+      '<div class="card-meta">' +
+        '<span class="chip chip-size">📦 ' + formatSize(file.size) + '</span>' +
+        '<span class="chip chip-date">📅 ' + esc(formatDate(file.uploadedAt)) + '</span>' +
+        (uploader ? '<span class="chip chip-uploader">✨ upload ' + esc(uploader) + '</span>' : '') +
+      '</div>' +
+      '<div class="card-actions">' +
+        (url
+          ? '<a class="btn btn-small btn-blue" href="' + download + '" download="' + esc(name) + '" target="_blank" rel="noopener">⬇️ Download</a>'
+          : '<span class="chip">link rusak 😅</span>') +
+        (state.loggedIn
+          ? '<button type="button" class="btn btn-small btn-red btn-delete">🗑️ Hapus</button>'
+          : '') +
+      '</div>';
+
+    var delButton = card.querySelector('.btn-delete');
+    if (delButton) {
+      delButton.addEventListener('click', function () { deleteFile(file); });
+    }
+    return card;
+  }
+
+  function renderFiles() {
+    els.grid.innerHTML = '';
+    els.count.textContent = state.files.length + ' file';
+
+    if (!state.files.length) {
+      showEmpty(
+        'Belum ada file nempel di kulkas 🧲',
+        state.loggedIn
+          ? 'Tekan tombol ➕ Upload buat nempelin file pertama.'
+          : 'Admin belum upload apa-apa. Nanti balik lagi ya!'
+      );
+      return;
+    }
+
+    els.empty.classList.add('hidden');
+    state.files.forEach(function (file, index) {
+      els.grid.appendChild(buildCard(file, index));
+    });
+  }
+
+  /* ---------------- sesi & daftar file ---------------- */
+
+  function applySession() {
+    els.loginBtn.classList.toggle('hidden', state.loggedIn);
+    els.logoutBtn.classList.toggle('hidden', !state.loggedIn);
+    els.uploadBtn.classList.toggle('hidden', !state.loggedIn);
+    if (state.user) {
+      els.sessionChip.textContent = 'halo, ' + state.user + '! 🖍️';
+      els.sessionChip.classList.remove('hidden');
+    } else {
+      els.sessionChip.textContent = '';
+      els.sessionChip.classList.add('hidden');
+    }
+  }
+
+  function refreshSession() {
+    return request('/api/me')
+      .then(function (data) {
+        state.loggedIn = !!(data && data.loggedIn);
+        state.user = (data && data.user) || null;
+      })
+      .catch(function () {
+        state.loggedIn = false;
+        state.user = null;
+      })
+      .then(function () { applySession(); });
+  }
+
+  function refreshFiles() {
+    els.loading.classList.remove('hidden');
+    els.empty.classList.add('hidden');
+    return request('/api/files')
+      .then(function (data) {
+        state.files = (data && data.files) || [];
+        els.loading.classList.add('hidden');
+        renderFiles();
+      })
+      .catch(function (err) {
+        state.files = [];
+        els.grid.innerHTML = '';
+        els.loading.classList.add('hidden');
+        els.count.textContent = '0 file';
+        showEmpty('Aduh, gagal ambil daftar file 😢', err.message);
+        toast('Gagal memuat daftar file: ' + err.message, 'err');
+      });
+  }
+
+  /* ---------------- hapus file ---------------- */
+
+  function askConfirm(text) {
+    els.confirmText.textContent = text;
+    openModal(els.confirmModal);
+    return new Promise(function (resolve) {
+      confirmHandler = function (ok) {
+        confirmHandler = null;
+        closeModal(els.confirmModal);
+        resolve(ok);
+      };
+    });
+  }
+
+  function deleteFile(file) {
+    var name = String(file.filename || 'file ini');
+    askConfirm('Yakin mau hapus "' + name + '"? Nanti hilang permanen loh.').then(function (ok) {
+      if (!ok) return;
+      return request('/api/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: file.url, pathname: file.pathname })
+      })
+        .then(function () {
+          toast('"' + name + '" sudah dihapus 🧽');
+          return refreshFiles();
+        })
+        .catch(function (err) {
+          if (err.status === 401) {
+            toast('Sesi kamu sudah habis. Login lagi ya.', 'err');
+            return refreshSession().then(refreshFiles);
+          }
+          toast('Gagal hapus: ' + err.message, 'err');
+        });
+    });
+  }
+
+  /* ---------------- upload ---------------- */
+
+  function resetUpload() {
+    pendingFile = null;
+    els.fileInput.value = '';
+    els.picked.classList.add('hidden');
+    els.pickedName.textContent = '-';
+    els.pickedSize.textContent = '-';
+    els.progressWrap.classList.add('hidden');
+    els.progressBar.style.width = '2%';
+    els.progressBar.textContent = '0%';
+    els.uploadError.textContent = '';
+    els.uploadSubmit.disabled = true;
+    els.uploadSubmit.classList.remove('is-busy');
+    els.dropZone.classList.remove('dragging');
+  }
+
+  function pickFile(file) {
+    els.uploadError.textContent = '';
+    if (!file) return;
+    if (file.size > MAX_BYTES) {
+      pendingFile = null;
+      els.picked.classList.add('hidden');
+      els.uploadSubmit.disabled = true;
+      els.uploadError.textContent = 'Filenya ' + formatSize(file.size) + ', lewat batas 4.5 MB. Perkecil dulu ya 🙏';
+      return;
+    }
+    pendingFile = file;
+    els.pickedName.textContent = file.name;
+    els.pickedSize.textContent = formatSize(file.size);
+    els.picked.classList.remove('hidden');
+    els.uploadSubmit.disabled = false;
+    els.uploadError.textContent = '';
+  }
+
+  function submitUpload(event) {
+    event.preventDefault();
+    if (!pendingFile) {
+      els.uploadError.textContent = 'Pilih file dulu 📁';
+      return;
+    }
+
+    var name = pendingFile.name;
+    var formData = new FormData();
+    formData.append('file', pendingFile, pendingFile.name);
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/upload', true);
+    xhr.withCredentials = true;
+
+    els.uploadError.textContent = '';
+    els.progressWrap.classList.remove('hidden');
+    els.progressBar.style.width = '2%';
+    els.progressBar.textContent = '0%';
+    els.uploadSubmit.disabled = true;
+    els.uploadSubmit.classList.add('is-busy');
+    els.uploadSubmit.textContent = 'Lagi nempelin… 🖍️';
+
+    xhr.upload.onprogress = function (event2) {
+      if (!event2.lengthComputable) return;
+      var percent = Math.max(2, Math.round((event2.loaded / event2.total) * 100));
+      els.progressBar.style.width = percent + '%';
+      els.progressBar.textContent = percent + '%';
+    };
+
+    xhr.onload = function () {
+      var data = {};
+      try { data = JSON.parse(xhr.responseText || '{}'); } catch (err) { data = {}; }
+      els.progressWrap.classList.add('hidden');
+      els.uploadSubmit.disabled = false;
+      els.uploadSubmit.classList.remove('is-busy');
+      els.uploadSubmit.textContent = 'Tempel ke kulkas 📌';
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        toast('"' + name + '" sudah nempel di kulkas 📌');
+        resetUpload();
+        closeModal(els.uploadModal);
+        refreshFiles();
+        return;
+      }
+
+      var message = data.error || ('Upload gagal (' + xhr.status + ')');
+      els.uploadError.textContent = message;
+      toast(message, 'err');
+      if (xhr.status === 401) {
+        refreshSession();
+      }
+    };
+
+    xhr.onerror = function () {
+      els.progressWrap.classList.add('hidden');
+      els.uploadSubmit.disabled = false;
+      els.uploadSubmit.classList.remove('is-busy');
+      els.uploadSubmit.textContent = 'Tempel ke kulkas 📌';
+      els.uploadError.textContent = 'Koneksi putus di tengah jalan. Coba lagi ya 😵';
+    };
+
+    xhr.send(formData);
+  }
+
+  /* ---------------- event ---------------- */
+
+  function bindEvents() {
+    els.loginBtn.addEventListener('click', function () {
+      els.loginError.textContent = '';
+      openModal(els.loginModal);
+    });
+
+    els.loginForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var username = els.loginUser.value.trim();
+      var password = els.loginPass.value;
+      els.loginError.textContent = '';
+      if (!username || !password) {
+        els.loginError.textContent = 'Nama dan password diisi dulu ya 🙃';
+        return;
+      }
+      els.loginSubmit.disabled = true;
+      request('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username, password: password })
+      })
+        .then(function (data) {
+          els.loginPass.value = '';
+          closeModal(els.loginModal);
+          toast('Halo ' + ((data && data.user) || username) + '! Kamu admin sekarang 🖍️');
+          return refreshSession().then(refreshFiles);
+        })
+        .catch(function (err) {
+          els.loginError.textContent = err.status === 429
+            ? 'Kebanyakan coba login. Tunggu sebentar ya ⏳'
+            : ('Gagal login: ' + err.message);
+        })
+        .then(function () { els.loginSubmit.disabled = false; });
+    });
+
+    els.logoutBtn.addEventListener('click', function () {
+      request('/api/logout', { method: 'POST' })
+        .catch(function () { return {}; })
+        .then(function () {
+          toast('Sampai jumpa lagi 👋');
+          return refreshSession().then(refreshFiles);
+        });
+    });
+
+    els.uploadBtn.addEventListener('click', function () {
+      resetUpload();
+      openModal(els.uploadModal);
+    });
+
+    els.dropZone.addEventListener('click', function () { els.fileInput.click(); });
+    els.dropZone.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        els.fileInput.click();
+      }
+    });
+    els.fileInput.addEventListener('change', function () {
+      if (els.fileInput.files && els.fileInput.files[0]) pickFile(els.fileInput.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(function (type) {
+      els.dropZone.addEventListener(type, function (event) {
+        event.preventDefault();
+        els.dropZone.classList.add('dragging');
+      });
+    });
+    ['dragleave', 'dragend'].forEach(function (type) {
+      els.dropZone.addEventListener(type, function () { els.dropZone.classList.remove('dragging'); });
+    });
+    els.dropZone.addEventListener('drop', function (event) {
+      event.preventDefault();
+      els.dropZone.classList.remove('dragging');
+      if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]) {
+        pickFile(event.dataTransfer.files[0]);
+      }
+    });
+
+    window.addEventListener('dragover', function (event) { event.preventDefault(); });
+    window.addEventListener('drop', function (event) { event.preventDefault(); });
+
+    els.uploadForm.addEventListener('submit', submitUpload);
+
+    els.confirmYes.addEventListener('click', function () { if (confirmHandler) confirmHandler(true); });
+    els.confirmNo.addEventListener('click', function () { if (confirmHandler) confirmHandler(false); });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (button) {
+      button.addEventListener('click', function () {
+        var modal = document.getElementById(button.getAttribute('data-close'));
+        if (modal) closeModal(modal);
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.modal'), function (modal) {
+      modal.addEventListener('click', function (event) {
+        if (event.target !== modal) return;
+        if (modal === els.confirmModal) {
+          if (confirmHandler) confirmHandler(false);
+          return;
+        }
+        closeModal(modal);
+      });
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      var open = document.querySelector('.modal:not(.hidden)');
+      if (!open) return;
+      if (open === els.confirmModal) {
+        if (confirmHandler) confirmHandler(false);
+        return;
+      }
+      closeModal(open);
+    });
+  }
+
+  function init() {
+    bindEvents();
+    refreshSession().then(refreshFiles);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
